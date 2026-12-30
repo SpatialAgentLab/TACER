@@ -9,11 +9,11 @@ export class SceneViewer {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.95;
+    this.renderer.toneMapping = THREE.AgXToneMapping;
+    this.renderer.toneMappingExposure = 1.55;
     this.renderer.setClearColor(0xf6f6f2);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.VSMShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
     this.canvas = this.renderer.domElement;
     this.canvas.tabIndex = 0;
@@ -40,16 +40,22 @@ export class SceneViewer {
     environment.dispose();
     pmrem.dispose();
     this.scene.environment = this.environment.texture;
-    this.scene.environmentIntensity = 0.60;
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xc1c7bb, 0.40));
-    const light = new THREE.DirectionalLight(0xffffff, 1.5);
+    this.scene.environmentIntensity = 0.5;
+    const light = new THREE.DirectionalLight(0xfffaf2, 1.9);
     light.position.set(3, 5, 4);
     light.castShadow = true;
     light.shadow.mapSize.set(2048, 2048);
     light.shadow.bias = -0.0001;
     light.shadow.normalBias = 0.001;
+    light.shadow.radius = 7;
+    light.shadow.blurSamples = 12;
     this.keyLight = light;
     this.scene.add(light, light.target);
+    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.26 }));
+    this.ground.rotation.x = -Math.PI / 2;
+    this.ground.receiveShadow = true;
+    this.ground.visible = false;
+    this.scene.add(this.ground);
     this.loader = new GLTFLoader();
     this.request = 0;
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -194,10 +200,13 @@ export class SceneViewer {
     this.size = box.getSize(new THREE.Vector3());
     this.bounds = box;
     const span = Math.max(this.size.x, this.size.y, this.size.z);
-    this.keyLight.position.copy(this.center).add(new THREE.Vector3(1, 2, 1.5).multiplyScalar(span));
+    this.keyLight.position.copy(this.center).add(new THREE.Vector3(-0.8, 1.5, 0.4).multiplyScalar(span * 1.6));
+    this.ground.scale.setScalar(span * 6);
+    this.ground.position.set(this.center.x, box.min.y - span * 0.002, this.center.z);
+    this.ground.visible = true;
     this.keyLight.target.position.copy(this.center);
     const shadow = this.keyLight.shadow.camera;
-    shadow.left = -span; shadow.right = span; shadow.top = span; shadow.bottom = -span;
+    shadow.left = -span * 1.1; shadow.right = span * 1.1; shadow.top = span * 1.1; shadow.bottom = -span * 1.1;
     shadow.near = span * 0.05; shadow.far = span * 6;
     shadow.updateProjectionMatrix();
     this.keyLight.shadow.normalBias = span * 0.0008;
@@ -233,28 +242,34 @@ export class SceneViewer {
   }
   reset() {
     if (!this.model) return;
-    this.controls.target.copy(this.center);
-    this.camera.position.copy(this.center).add(this.direction.clone().multiplyScalar(this.distance));
-    this.camera.lookAt(this.controls.target);
-    this.camera.updateMatrixWorld();
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    this.model.traverse((node) => {
-      if (!node.isMesh) return;
-      const positions = node.geometry.attributes.position;
-      const point = new THREE.Vector3();
-      for (let index = 0; index < positions.count; index += 1) {
-        point.fromBufferAttribute(positions, index).applyMatrix4(node.matrixWorld).project(this.camera);
-        minX = Math.min(minX, point.x); maxX = Math.max(maxX, point.x);
-        minY = Math.min(minY, point.y); maxY = Math.max(maxY, point.y);
-      }
-    });
-    const centerX = (minX + maxX) / 2, centerY = (minY + maxY) / 2;
+    const target = this.controls.target.copy(this.center);
     const tanY = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
-    const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
-    const shift = right.multiplyScalar(centerX * this.distance * tanY * this.camera.aspect).add(up.multiplyScalar(centerY * this.distance * tanY));
-    this.controls.target.add(shift);
-    this.camera.position.add(shift);
+    const point = new THREE.Vector3();
+    const place = () => {
+      this.camera.position.copy(target).addScaledVector(this.direction, this.distance);
+      this.camera.lookAt(target);
+      this.camera.updateMatrixWorld();
+    };
+    // Bounding-box framing is loose for tall objects on wide tables, so refine it from projected vertices.
+    for (let pass = 0; pass < 3; pass += 1) {
+      place();
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      this.model.traverse((node) => {
+        if (!node.isMesh) return;
+        const positions = node.geometry.attributes.position;
+        for (let index = 0; index < positions.count; index += 1) {
+          point.fromBufferAttribute(positions, index).applyMatrix4(node.matrixWorld).project(this.camera);
+          minX = Math.min(minX, point.x); maxX = Math.max(maxX, point.x);
+          minY = Math.min(minY, point.y); maxY = Math.max(maxY, point.y);
+        }
+      });
+      const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
+      const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
+      target.addScaledVector(right, ((minX + maxX) / 2) * this.distance * tanY * this.camera.aspect);
+      target.addScaledVector(up, ((minY + maxY) / 2) * this.distance * tanY);
+      this.distance *= Math.max(maxX - minX, maxY - minY) / 2 / 0.86;
+    }
+    place();
     this.controls.update();
     this.render();
   }

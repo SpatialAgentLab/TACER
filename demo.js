@@ -257,7 +257,7 @@ function showTask(id, report = true) {
       container.replaceChildren(image);
     }
   }
-  $('task-description').textContent = `${task.title} · ${descriptions[id]}`;
+  $('task-description').textContent = `${task.title} · ${descriptions[id]}${task.updated_example ? ' Separate recordings; timing is not comparable.' : ''}`;
   $('task-ours-outcome').textContent = task.updated_example ? 'Updated run' : 'Successful run';
   $('task-other-outcome').textContent = task.updated_example ? 'Earlier example' : 'Failed run';
   $('replay-pair').hidden = !(task.ours.video && task.other.video);
@@ -300,15 +300,40 @@ $('replay-pair').addEventListener('click', async () => {
   finally { if (version === taskVersion) $('replay-pair').disabled = false; }
 });
 
+function autoplayFilm(film) {
+  const sound = document.createElement('button');
+  sound.type = 'button';
+  sound.className = 'film-sound';
+  sound.textContent = 'Play with sound';
+  sound.addEventListener('click', () => {
+    film.muted = false;
+    film.currentTime = 0;
+    film.play().catch(() => announce('The overview film could not start. Please retry.'));
+  });
+  film.addEventListener('volumechange', () => { sound.hidden = !film.muted; });
+  $('film-media').append(sound);
+  let resume = true;
+  new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      if (!resume) return;
+      resume = false;
+      loadVideo(film);
+      film.play().catch(() => {});
+    } else if (!film.paused) {
+      resume = true;
+      film.pause();
+    }
+  }, { threshold: 0.35 }).observe(film);
+}
 async function installMedia() {
   const response = await fetch('media.json', { cache: 'no-cache' });
   if (!response.ok) throw new Error('Media manifest unavailable');
   media = await response.json();
   if (media.film.video) {
     const film = makeVideo(media.film.video, media.film.poster, 'TACER overview film');
-    film.muted = false;
+    film.muted = !reducedMotion.matches;
     $('film-media').replaceChildren(film, videoCover(film, media.film.poster, 'TACER overview film', `Watch the ${Math.round(media.film.video.duration)}-second film`));
-    loadObserver.observe(film);
+    if (reducedMotion.matches) loadObserver.observe(film); else autoplayFilm(film);
     $('film-duration').textContent = `${Math.round(media.film.video.duration)} second film · sound available`;
   }
   media.scenes.forEach((scene) => {
@@ -412,3 +437,16 @@ $('paper-fit').addEventListener('click', () => fitPaperFigure(true));
 $('paper-dialog-close').addEventListener('click', () => paperDialog.close());
 paperDialog.addEventListener('close', () => { document.body.classList.remove('dialog-open'); paperTrigger?.focus({ preventScroll: true }); });
 window.addEventListener('resize', () => fitPaperFigure());
+
+if (navigator.clipboard) {
+  const copy = $('copy-bibtex');
+  copy.hidden = false;
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('bibtex').textContent);
+      copy.textContent = 'Copied';
+      announce('BibTeX copied.');
+      setTimeout(() => { copy.textContent = 'Copy BibTeX'; }, 1800);
+    } catch (_) { announce('Copying failed. Select the BibTeX text instead.'); }
+  });
+}

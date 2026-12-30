@@ -13,8 +13,8 @@
       "poster": "assets/scenes/kitchen.webp",
       "image": {
         "src": "assets/scenes/kitchen-detail.webp",
-        "width": 1828,
-        "height": 1132,
+        "width": 1874,
+        "height": 1216,
         "view": "Three-quarter view"
       }
     },
@@ -29,8 +29,8 @@
       "poster": "assets/scenes/dining.webp",
       "image": {
         "src": "assets/scenes/dining-detail.webp",
-        "width": 1820,
-        "height": 1173,
+        "width": 1866,
+        "height": 1253,
         "view": "Three-quarter view"
       }
     },
@@ -45,8 +45,8 @@
       "poster": "assets/scenes/bathroom.webp",
       "image": {
         "src": "assets/scenes/bathroom-detail.webp",
-        "width": 1828,
-        "height": 1140,
+        "width": 1874,
+        "height": 1223,
         "view": "Three-quarter view"
       }
     },
@@ -61,8 +61,8 @@
       "poster": "assets/scenes/dressing.webp",
       "image": {
         "src": "assets/scenes/dressing-detail.webp",
-        "width": 1600,
-        "height": 1095,
+        "width": 1658,
+        "height": 1179,
         "view": "Three-quarter view"
       }
     },
@@ -77,8 +77,8 @@
       "poster": "assets/scenes/office.webp",
       "image": {
         "src": "assets/scenes/office-detail.webp",
-        "width": 1556,
-        "height": 1138,
+        "width": 1616,
+        "height": 1220,
         "view": "Three-quarter view"
       }
     },
@@ -93,8 +93,8 @@
       "poster": "assets/scenes/gaming.webp",
       "image": {
         "src": "assets/scenes/gaming-detail.webp",
-        "width": 1828,
-        "height": 1008,
+        "width": 1874,
+        "height": 1097,
         "view": "Three-quarter view"
       }
     },
@@ -109,8 +109,8 @@
       "poster": "assets/scenes/laboratory.webp",
       "image": {
         "src": "assets/scenes/laboratory-detail.webp",
-        "width": 1828,
-        "height": 1008,
+        "width": 1874,
+        "height": 1096,
         "view": "Three-quarter view"
       }
     },
@@ -125,8 +125,8 @@
       "poster": "assets/scenes/workbench.webp",
       "image": {
         "src": "assets/scenes/workbench-detail.webp",
-        "width": 1828,
-        "height": 1032,
+        "width": 1874,
+        "height": 1120,
         "view": "Three-quarter view"
       }
     },
@@ -141,8 +141,8 @@
       "poster": "assets/scenes/coffee.webp",
       "image": {
         "src": "assets/scenes/coffee-detail.webp",
-        "width": 1598,
-        "height": 1126,
+        "width": 1656,
+        "height": 1208,
         "view": "Three-quarter view"
       }
     }
@@ -309,8 +309,8 @@
   "film": {
     "poster": "assets/demo-poster.webp",
     "video": {
-      "src": "assets/videos/tacer-demo-71s.mp4",
-      "duration": 71.0,
+      "src": "assets/videos/tacer-demo-61s.mp4",
+      "duration": 61.0,
       "width": 1920,
       "height": 1080
     }
